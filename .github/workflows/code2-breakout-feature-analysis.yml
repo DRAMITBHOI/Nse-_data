@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -28,10 +29,38 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install numpy pandas scipy
 
-      - name: Check Code 1 output
+      - name: Download latest successful Code 1 output
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          workflow: code1-breakout-research.yml
+          workflow_conclusion: success
+          name: code1-breakout-research-results
+          path: code1_download
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Prepare Code 1 dataset
         run: |
-          test -f code2_breakout_feature_analysis.py || { echo "Code 2 script is missing from repository root."; exit 1; }
-          test -f data/breakout_trade_dataset.csv || { echo "Missing data/breakout_trade_dataset.csv. Add the Code 1 output to data/."; exit 1; }
+          DATASET_PATH="$(find code1_download -type f -name 'breakout_trade_dataset.csv' -print -quit)"
+
+          if [ -z "$DATASET_PATH" ]; then
+            echo "ERROR: breakout_trade_dataset.csv was not found in Code 1 artifact."
+            echo "Downloaded files:"
+            find code1_download -type f
+            exit 1
+          fi
+
+          mkdir -p data
+          cp "$DATASET_PATH" data/breakout_trade_dataset.csv
+
+          echo "Code 1 dataset ready:"
+          ls -lh data/breakout_trade_dataset.csv
+
+      - name: Check Code 2 script
+        run: |
+          test -f code2_breakout_feature_analysis.py || {
+            echo "Code 2 script is missing from repository root."
+            exit 1
+          }
 
       - name: Run Code 2
         run: python -u code2_breakout_feature_analysis.py
