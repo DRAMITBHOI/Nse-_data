@@ -10,7 +10,9 @@ permissions:
 jobs:
   run-code1:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
+    env:
+      PYTHONUNBUFFERED: "1"
 
     steps:
       - name: Check out repository
@@ -29,13 +31,13 @@ jobs:
       - name: Check input files
         run: |
           test -f code1_trade_classification_feature_extraction.py || { echo "Code 1 script is missing from repository root."; exit 1; }
-          test -d data || { echo "The data folder is missing."; exit 1; }
+          test -d data || { echo "The data/ folder is missing."; exit 1; }
           count=$(find data -maxdepth 1 -type f -name '*.json' | wc -l)
-          echo "JSON files found: $count"
+          echo "JSON files found in data/: $count"
           test "$count" -gt 0 || { echo "No JSON input files found."; exit 1; }
 
       - name: Run Code 1
-        run: python code1_trade_classification_feature_extraction.py
+        run: python -u code1_trade_classification_feature_extraction.py
 
       - name: Upload research results
         if: always()
