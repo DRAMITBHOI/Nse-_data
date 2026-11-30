@@ -20,18 +20,19 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-          cache: pip
 
       - name: Install dependencies
-        run: python -m pip install --upgrade pip numpy pandas
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pandas
 
       - name: Check input files
         run: |
-          test -f code1_trade_classification_feature_extraction.py || { echo "Code 1 script is missing from the repository root."; exit 1; }
-          test -d data || { echo "The data/ folder is missing. Add your stock JSON files inside data/."; exit 1; }
+          test -f code1_trade_classification_feature_extraction.py || { echo "Code 1 script is missing from repository root."; exit 1; }
+          test -d data || { echo "The data folder is missing."; exit 1; }
           count=$(find data -maxdepth 1 -type f -name '*.json' | wc -l)
-          echo "JSON files found in data/: $count"
-          test "$count" -gt 0 || { echo "No JSON input files found in data/."; exit 1; }
+          echo "JSON files found: $count"
+          test "$count" -gt 0 || { echo "No JSON input files found."; exit 1; }
 
       - name: Run Code 1
         run: python code1_trade_classification_feature_extraction.py
