@@ -1,0 +1,51 @@
+
+name: Code 1 - Breakout Trade Classification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run-code1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip numpy pandas
+
+      - name: Check input files
+        run: |
+          test -f code1_trade_classification_feature_extraction.py || { echo "Code 1 script is missing from the repository root."; exit 1; }
+          test -d data || { echo "The data/ folder is missing. Add your stock JSON files inside data/."; exit 1; }
+          count=$(find data -maxdepth 1 -type f -name '*.json' | wc -l)
+          echo "JSON files found in data/: $count"
+          test "$count" -gt 0 || { echo "No JSON input files found in data/."; exit 1; }
+
+      - name: Run Code 1
+        run: python code1_trade_classification_feature_extraction.py
+
+      - name: Upload research results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: code1-breakout-research-results
+          path: |
+            data/breakout_trade_dataset.csv
+            data/breakout_stock_audit.csv
+            data/breakout_duplicate_audit.csv
+            data/breakout_corporate_action_audit.csv
+            data/breakout_run_summary.txt
+          if-no-files-found: warn
+          retention-days: 30
