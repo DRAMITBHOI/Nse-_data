@@ -26,7 +26,11 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
+          filter: blob:none
+          sparse-checkout: |
+            sync_fno_history_v2.py
+            data/fno_history
 
       - name: Set up Python
         uses: actions/setup-python@v5
