@@ -1,6 +1,10 @@
 name: Sync NSE F&O History (2021 onward)
 
 on:
+  push:
+    paths:
+      - 'sync_fno_history_v2.py'
+      - '.github/workflows/wf_fno_sync.yml'
   schedule:
     # 8:00 PM IST (14:30 UTC), Monday-Friday; after NSE EOD reports are normally published.
     - cron: '30 14 * * 1-5'
@@ -33,6 +37,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install pandas requests
+
+      - name: Prepare F&O data directory
+        run: mkdir -p data/fno_history
 
       - name: Backfill Missing History and Refresh Recent Sessions
         id: sync
