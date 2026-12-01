@@ -1,37 +1,61 @@
-name: Sync F&O Historical Derivatives
+name: Sync NSE F&O History (2021 onward)
 
 on:
   schedule:
-    - cron: '30 12 * * 1-5' # 6:00 PM IST (Mon-Fri)
+    # 8:00 PM IST (14:30 UTC), Monday-Friday; after NSE EOD reports are normally published.
+    - cron: '30 14 * * 1-5'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
+concurrency:
+  group: nse-fno-history-sync
+  cancel-in-progress: false
+
 jobs:
-  sync-fno-data:
+  sync-fno-history:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 360
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.11'
 
       - name: Install Dependencies
-        run: pip install pandas numpy requests
-
-      - name: Ensure Data Directory Exists
-        run: mkdir -p data
-
-      - name: Execute F&O Historical Ingestion
-        run: python build_fno_history.py
-
-      - name: Commit and Push Updated F&O History
         run: |
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/fno_history.json
-          git commit -m "Auto-sync daily F&O derivative contracts & OI [skip ci]" || echo "No changes to commit"
-          git push
+          python -m pip install --upgrade pip
+          pip install pandas requests
+
+      - name: Backfill Missing History and Refresh Recent Sessions
+        id: sync
+        run: |
+          python sync_fno_history_v2.py --from-date 2021-01-01 --recheck-days 7
+
+      # Commit complete monthly partitions even if a later month encounters an error.
+      - name: Commit Completed F&O Partitions
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/fno_history/
+          if git diff --cached --quiet; then
+            echo "No F&O data changes to commit."
+          else
+            git commit -m "Backfill and sync normalized NSE F&O history [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+      - name: Report Synchronization Failure
+        if: steps.sync.outcome == 'failure'
+        run: |
+          echo "F&O synchronization did not complete. Any completed monthly partitions were committed; the next run will resume missing dates."
+          exit 1
