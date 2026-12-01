@@ -109,6 +109,7 @@ def fetch_bhavcopy(day: date, session: requests.Session):
                     return frame, "LEGACY"
                 raise ValueError(f"Unrecognized NSE F&O schema for {day}: {list(frame.columns)[:12]}")
             except (requests.RequestException, zipfile.BadZipFile, ValueError) as exc:
+                all_hosts_404 = False
                 last_error = str(exc)
                 time.sleep(1.0 * (attempt + 1))
     if all_hosts_404:
