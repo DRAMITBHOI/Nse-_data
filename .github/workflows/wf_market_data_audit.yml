@@ -1,6 +1,10 @@
 name: Audit NSE Market Data Quality
 
 on:
+  push:
+    paths:
+      - 'audit_market_data.py'
+      - '.github/workflows/wf_market_data_audit.yml'
   workflow_dispatch:
 
 permissions:
