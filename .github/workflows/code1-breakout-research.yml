@@ -20,8 +20,18 @@ jobs:
       PYTHONUNBUFFERED: "1"
 
     steps:
-      - name: Check out repository
+      - name: Check out cash data and breakout research scripts
         uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            code1_trade_classification_feature_extraction.py
+            code2_breakout_feature_analysis.py
+            code3_breakout_parameter_optimization.py
+            code4_breakout_construction_optimization.py
+            data/*.json
+            data/nse_equity_holidays_2021_2026.csv
+          sparse-checkout-cone-mode: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
