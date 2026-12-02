@@ -356,7 +356,6 @@ def clean_stock(
             "rows": len(rows),
             "malformed_delivery_fields": malformed_delivery,
             "invalid_ohlcv_rows": invalid_ohlcv,
-        "excluded_nonregular_sessions": excluded_nonregular_sessions,
             "excluded_nonregular_sessions": excluded_nonregular_sessions
         })
 
@@ -454,6 +453,7 @@ def clean_stock(
         ),
         "malformed_delivery_fields": malformed_delivery,
         "invalid_ohlcv_rows": invalid_ohlcv,
+        "excluded_nonregular_sessions": excluded_nonregular_sessions,
     })
 
     return df
