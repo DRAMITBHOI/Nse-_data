@@ -90,7 +90,7 @@ def download_nse_session_data(session, target_date):
                         "%d-%m-%Y %H:%M:%S"
                     ):
                         try:
-                            return datetime.datetime.strptime(value[:len(fmt)], fmt).date()
+                            return datetime.datetime.strptime(value, fmt).date()
                         except (ValueError, TypeError):
                             pass
                     parsed = pd.to_datetime(value, errors="coerce", dayfirst=True)
