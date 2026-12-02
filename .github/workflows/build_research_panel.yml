@@ -1,0 +1,44 @@
+name: Build NSE price-volume research panel
+
+on:
+  push:
+    paths:
+      - "build_research_panel.py"
+      - "data/*.json"
+      - "data/nifty750.json"
+      - "data/nse_equity_holidays_2021_2026.csv"
+      - ".github/workflows/build_research_panel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-panel:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out NIFTY750 panel inputs
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            build_research_panel.py
+            data/*.json
+            data/nifty750.json
+            data/nse_equity_holidays_2021_2026.csv
+          sparse-checkout-cone-mode: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build research panel
+        run: python build_research_panel.py
+      - name: Upload validated panel
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-price-volume-research-panel
+          path: |
+            data/research_panel/
+            data/research_panel_manifest.json
+            data/research_panel_exclusions.csv
+            data/research_panel_symbol_summary.csv
