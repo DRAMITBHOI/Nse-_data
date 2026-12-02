@@ -110,7 +110,9 @@ def main():
             is_special = d in special
             if is_special:
                 special_rows += 1
-            if not (is_weekend or is_closed):
+            # Explicit exchange special sessions override the weekday/weekend
+            # rule: valid NSE sessions have occurred on Saturdays and Sundays.
+            if is_special or not (is_weekend or is_closed):
                 last_eligible = (d, row)
                 continue
 
