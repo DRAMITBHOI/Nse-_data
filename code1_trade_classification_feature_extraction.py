@@ -1448,27 +1448,18 @@ def main():
                 historical_flag
             )
 
-            if built is None:
-                continue
+            if built is not None:
+                features, pivot, base_low, atr = built
+                features["signal_index"] = i
+                features["market_breadth_all_pct"] = breadth_all.get(signal_date, np.nan)
+                features["market_breadth_current_nifty750_pct"] = breadth_n750.get(signal_date, np.nan)
 
-            features, pivot, base_low, atr = built
-
-            features["signal_index"] = i
-
-            features["market_breadth_all_pct"] = (
-                breadth_all.get(signal_date, np.nan)
-            )
-
-            features["market_breadth_current_nifty750_pct"] = (
-                breadth_n750.get(signal_date, np.nan)
-            )
-
-            # A1: breakout confirmed at today's close; exact pivot entry next session.
-            stop_a = round(min(lows[i], base_low) * 0.995, 2)
-            add_entry_record(
-                trade_rows, features, "A1", i + 1, round(pivot, 2), stop_a,
-                highs, lows, closes, dates
-            )
+                # A1: breakout confirmed at today's close; exact pivot entry next session.
+                stop_a = round(min(lows[i], base_low) * 0.995, 2)
+                add_entry_record(
+                    trade_rows, features, "A1", i + 1, round(pivot, 2), stop_a,
+                    highs, lows, closes, dates
+                )
 
             # B/C: independently construct the setup from the prior close.
             # The base includes the cheat bar; no entry-session information
