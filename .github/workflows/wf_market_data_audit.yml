@@ -23,6 +23,12 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /audit_market_data.py
+            /data/*.json
+            /data/fno_history/
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
