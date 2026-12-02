@@ -19,7 +19,7 @@ Outputs in data/:
 - Analyses A1, B and C separately.
 - Compares SUCCESS_25D, STOP_FIRST and TIMEOUT_25D.
 - Ambiguous, unfilled, invalid-risk and incomplete records are audited separately.
-- B/C exclude signal-session features unavailable at intraday entry.
+- B/C signal-session features are measured at the prior close, before next-session entry.
 - First 75% of unique dates = discovery/IS.
 - Latest 25% = untouched descriptive OOS.
 - Feature bins use IS data only.
@@ -42,8 +42,7 @@ INPUT_FILE = os.path.join(DATA_DIR, "breakout_trade_dataset.csv")
 OUTCOMES = ["SUCCESS_25D", "STOP_FIRST", "TIMEOUT_25D"]
 RESOLVED = OUTCOMES
 
-# Strictly pre-entry features for same-session B/C.
-# Signal-day closing-price-derived features are excluded.
+# Features available at the decision close before next-session entry.
 PRE_ENTRY_FEATURES = [
     "is_current_nifty750",
     "is_historical_top750_liquidity_proxy",
@@ -65,8 +64,7 @@ PRE_ENTRY_FEATURES = [
     "turnover50_prior_cr",
 ]
 
-# Signal-close features are allowed for A1 because its entry is next session.
-# These are NOT used for B/C.
+# Decision-close features are available to all methods before the entry session.
 A1_SIGNAL_CLOSE_FEATURES = [
     "volume_surge",
     "vdu_3d_min_ratio",
@@ -369,22 +367,11 @@ def main():
     df["entry_method"] = df.entry_method.astype(str)
     df["outcome_25d"] = df.outcome_25d.astype(str)
 
-    # Chronological split by unique signal dates.
-    unique_dates = np.array(
-        sorted(df.signal_date.unique())
-    )
-
+    # Use the same fixed chronological boundary as Code 3 and Code 4.
+    unique_dates = np.array(sorted(df.signal_date.unique()))
     if len(unique_dates) < 20:
-        raise ValueError(
-            "Too few unique signal dates for chronological split."
-        )
-
-    cut_index = min(
-        max(int(len(unique_dates) * 0.75), 1),
-        len(unique_dates) - 1
-    )
-
-    cutoff = pd.Timestamp(unique_dates[cut_index])
+        raise ValueError("Too few unique signal dates for chronological split.")
+    cutoff = pd.Timestamp("2025-08-06")
 
     df["split"] = np.where(
         df.signal_date < cutoff,
@@ -500,10 +487,7 @@ def main():
             & is_df.outcome_25d.isin(RESOLVED)
         ].copy()
 
-        features = PRE_ENTRY_FEATURES.copy()
-
-        if method == "A1":
-            features += A1_SIGNAL_CLOSE_FEATURES
+        features = PRE_ENTRY_FEATURES.copy() + A1_SIGNAL_CLOSE_FEATURES
 
         features = [
             f for f in features
@@ -671,7 +655,7 @@ def main():
 
         "- Feature comparison and quantile bins use IS only.",
         "- OOS is reported separately and is not used to choose features or bins.",
-        "- B/C exclude signal-session close, volume, delivery, candle and breadth features.",
+        "- B/C decision-session close, volume, delivery, candle and breadth features are known before next-session entry.",
         "- Mann-Whitney p-values and Cliff's delta compare SUCCESS_25D vs STOP_FIRST.",
         "- Kruskal-Wallis p-values compare all three outcome groups.",
         "- These are observational associations; correlated/repeated trades are not independent.",
