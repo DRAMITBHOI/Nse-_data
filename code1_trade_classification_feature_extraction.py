@@ -1466,7 +1466,7 @@ def main():
             # is used to decide whether this order exists.
             pre_idx = i - 1
             pre_date = dates[pre_idx]
-            pre_flag = symbol in historical_top750_by_date.get(pre_date, set())
+            pre_flag = symbol in historical_top750_by_date.get(signal_date, set())
             pre_built = build_event_features(
                 symbol, df, pre_idx, nifty, current_flag, pre_flag,
                 entry_mode="BC"
