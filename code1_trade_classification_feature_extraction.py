@@ -173,7 +173,7 @@ def research_session_type(date_text):
         return "CLOSED"
     if date_text in special:
         reason = special[date_text].lower()
-        return "FULL_DAY_SPECIAL" if "union budget" in reason else "SHORT_SPECIAL"
+        return "FULL_DAY_SPECIAL" if ("union budget" in reason or "special live trading session" in reason) else "SHORT_SPECIAL"
     try:
         return "WEEKEND" if datetime.strptime(date_text, "%Y-%m-%d").weekday() >= 5 else "REGULAR"
     except ValueError:
