@@ -97,11 +97,22 @@ def download_nse_session_data(session, target_date):
                         l = float(row[low_col]) if low_col else c
                         tot_vol = float(row[vol_col]) if vol_col else 0.0
 
-                        d_raw = str(row.get(dlv_col, "")).strip().replace("-", "") if dlv_col else ""
-                        d_vol = float(d_raw) if (d_raw and d_raw.lower() != "nan") else tot_vol
+                        d_raw = str(row.get(dlv_col, "")).strip().replace(",", "").replace("-", "") if dlv_col else ""
+                        delivery_vol_reported = bool(d_raw and d_raw.lower() not in ("nan", "none"))
+                        d_vol = float(d_raw) if delivery_vol_reported else tot_vol
 
-                        p_raw = str(row.get(pct_col, "")).strip().replace("-", "") if pct_col else ""
-                        d_pct = float(p_raw) if (p_raw and p_raw.lower() != "nan") else (round((d_vol / tot_vol) * 100, 1) if tot_vol > 0 else 0.0)
+                        p_raw = str(row.get(pct_col, "")).strip().replace(",", "").replace("-", "") if pct_col else ""
+                        deliv_pct_reported = bool(p_raw and p_raw.lower() not in ("nan", "none"))
+                        if deliv_pct_reported:
+                            d_pct = float(p_raw)
+                            deliv_pct_source = "NSE_REPORTED"
+                        else:
+                            d_pct = (d_vol / tot_vol) * 100 if tot_vol > 0 else 0.0
+                            deliv_pct_source = (
+                                "CALCULATED_FROM_DELIVERY_VOL"
+                                if delivery_vol_reported
+                                else "CALCULATED_FROM_TOTAL_VOLUME_FALLBACK"
+                            )
 
                         entry = {
                             "time": target_date.strftime("%Y-%m-%d"),
@@ -111,7 +122,11 @@ def download_nse_session_data(session, target_date):
                             "close": round(c, 2),
                             "volume": round(tot_vol),
                             "delivery_vol": round(d_vol),
-                            "deliv_pct": round(d_pct, 1)
+                            "deliv_pct": round(d_pct, 1),
+                            "delivery_vol_reported": delivery_vol_reported,
+                            "deliv_pct_reported": deliv_pct_reported,
+                            "delivery_vol_source": "NSE_REPORTED" if delivery_vol_reported else "TOTAL_VOLUME_FALLBACK",
+                            "deliv_pct_source": deliv_pct_source
                         }
 
                         if sym not in day_records or entry["volume"] > day_records[sym]["volume"]:
