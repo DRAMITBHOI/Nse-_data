@@ -868,7 +868,8 @@ def build_event_features(
     i,
     nifty,
     current_nifty750,
-    historical_top750
+    historical_top750,
+    entry_mode="A1"
 ):
 
     r = df.iloc[i]
@@ -898,15 +899,17 @@ def build_event_features(
 
     for length in range(7, 26):
 
-        base = df.iloc[i-length:i]
+        base = (df.iloc[i-length+1:i+1] if entry_mode == "BC"
+                else df.iloc[i-length:i])
 
         sh = base.high.max()
         sl = base.low.min()
 
+        breakout_confirmed = (r.close > sh) if entry_mode == "A1" else True
         if (
             sl > 0
             and (sh - sl) / sl <= 0.22
-            and r.close > sh
+            and breakout_confirmed
         ):
 
             shelf = (
@@ -949,7 +952,7 @@ def build_event_features(
     ):
         return None
 
-    if (
+    if entry_mode == "A1" and (
         r.close <= r.open
         or r.close <= pivot
         or r.volume < 1.05 * r.vol_sma20_prior
@@ -1080,9 +1083,12 @@ def build_event_features(
 
     features = {
 
-        "event_id": f"{symbol}_{date}",
+        "event_id": f"{symbol}_{date}_{entry_mode}",
         "symbol": symbol,
         "signal_date": date,
+        "signal_role": ("BREAKOUT_CONFIRMATION" if entry_mode == "A1"
+                        else "PRE_ENTRY_CHEAT_BAR"),
+        "signal_mode": entry_mode,
 
         "is_current_nifty750": int(current_nifty750),
         "is_historical_top750_liquidity_proxy": int(historical_top750),
@@ -1205,28 +1211,9 @@ def add_entry_record(
         entry_idx - features["signal_index"]
     )
 
-    row["entry_time_feature_cutoff"] = (
-        "NEXT_SESSION"
-        if method == "A1"
-        else "SIGNAL_SESSION_INTRADAY"
-    )
-
-    # For B/C, breakout-session close, final volume, delivery and
-    # candle-shape fields are only known after the intraday entry
-    # could have filled. Code 2 must exclude those post-entry fields
-    # when testing B/C predictors.
-
-    row["signal_day_features_available_at_entry"] = int(
-        method == "A1"
-    )
-
-    row["post_entry_feature_warning"] = (
-        ""
-        if method == "A1"
-        else
-        "Signal-day close/volume/delivery/candle features are "
-        "post-entry; exclude as predictors for B/C."
-    )
+    row["entry_time_feature_cutoff"] = "PRIOR_CLOSE" if method in ("B", "C") else "SIGNAL_CLOSE_PRIOR_TO_NEXT_SESSION"
+    row["signal_day_features_available_at_entry"] = 1
+    row["post_entry_feature_warning"] = ""
 
     row["signal_index"] = features["signal_index"]
 
@@ -1476,83 +1463,49 @@ def main():
                 breadth_n750.get(signal_date, np.nan)
             )
 
-            # A1: exact pivot entry on the next trading session.
-
-            stop_a = round(
-                min(lows[i], base_low) * 0.995,
-                2
-            )
-
+            # A1: breakout confirmed at today's close; exact pivot entry next session.
+            stop_a = round(min(lows[i], base_low) * 0.995, 2)
             add_entry_record(
-                trade_rows,
-                features,
-                "A1",
-                i + 1,
-                round(pivot, 2),
-                stop_a,
-                highs,
-                lows,
-                closes,
-                dates
+                trade_rows, features, "A1", i + 1, round(pivot, 2), stop_a,
+                highs, lows, closes, dates
             )
 
-            # B/C: only when the preceding candle meets
-            # the cheat-bar definition.
-
-            prev = df.iloc[i - 1]
-
-            prev_range = prev.high - prev.low
-
-            cheat = (
-                prev_range <= 0.75 * atr
-                and prev.high >= (
-                    base_low + 0.65 * (pivot - base_low)
-                )
-                and prev.high < pivot
+            # B/C: independently construct the setup from the prior close.
+            # The base includes the cheat bar; no entry-session information
+            # is used to decide whether this order exists.
+            pre_idx = i - 1
+            pre_date = dates[pre_idx]
+            pre_flag = symbol in historical_top750_by_date.get(pre_date, set())
+            pre_built = build_event_features(
+                symbol, df, pre_idx, nifty, current_flag, pre_flag,
+                entry_mode="BC"
             )
+            if pre_built is not None:
+                pre_features, pre_pivot, pre_base_low, pre_atr = pre_built
+                pre_features["signal_index"] = pre_idx
+                pre_features["market_breadth_all_pct"] = breadth_all.get(pre_date, np.nan)
+                pre_features["market_breadth_current_nifty750_pct"] = breadth_n750.get(pre_date, np.nan)
 
-            if cheat:
-
-                entry_b = round(
-                    prev.high + 0.05,
-                    2
+                cheat_bar = df.iloc[pre_idx]
+                cheat_range = cheat_bar.high - cheat_bar.low
+                cheat = (
+                    np.isfinite(pre_atr) and pre_atr > 0
+                    and cheat_range <= 0.75 * pre_atr
+                    and cheat_bar.high >= pre_base_low + 0.65 * (pre_pivot - pre_base_low)
+                    and cheat_bar.high < pre_pivot
                 )
-
-                stop_b = round(
-                    prev.low * 0.995,
-                    2
-                )
-
-                add_entry_record(
-                    trade_rows,
-                    features,
-                    "B",
-                    i,
-                    entry_b,
-                    stop_b,
-                    highs,
-                    lows,
-                    closes,
-                    dates
-                )
-
-                stop_c = round(
-                    entry_b - 1.5 * atr,
-                    2
-                )
-
-                add_entry_record(
-                    trade_rows,
-                    features,
-                    "C",
-                    i,
-                    entry_b,
-                    stop_c,
-                    highs,
-                    lows,
-                    closes,
-                    dates
-                )
+                if cheat:
+                    entry_bc = round(float(cheat_bar.high) + 0.05, 2)
+                    stop_b = round(float(cheat_bar.low) * 0.995, 2)
+                    add_entry_record(
+                        trade_rows, pre_features, "B", i, entry_bc, stop_b,
+                        highs, lows, closes, dates
+                    )
+                    stop_c = round(entry_bc - 1.5 * pre_atr, 2)
+                    add_entry_record(
+                        trade_rows, pre_features, "C", i, entry_bc, stop_c,
+                        highs, lows, closes, dates
+                    )
 
         print(
             f"[SCAN DONE] {stock_number}/{scan_total}: {symbol}; "
