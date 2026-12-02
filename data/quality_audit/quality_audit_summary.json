@@ -1,12 +1,12 @@
 {
-  "cash_files_audited": 3704,
-  "cash_file_errors": 56,
-  "cash_raw_rows": 3153908,
+  "cash_files_audited": 3702,
+  "cash_file_errors": 0,
+  "cash_raw_rows": 3152282,
   "cash_duplicate_dates_symbol_count": 0,
   "cash_duplicate_rows": 0,
-  "cash_consecutive_identical_ohlcv_rows": 134561,
+  "cash_consecutive_identical_ohlcv_rows": 134486,
   "cash_invalid_ohlc_rows": 0,
-  "cash_delivery_pct_mismatch_rows_gt1pp": 5468,
+  "cash_delivery_pct_mismatch_rows_gt1pp": 5464,
   "cash_delivery_gt_volume_rows": 0,
   "cash_delivery_provenance": "UNKNOWN_FROM_CURRENT_SCHEMA; do not assume every delivery value is an observed exchange value",
   "fno": {
