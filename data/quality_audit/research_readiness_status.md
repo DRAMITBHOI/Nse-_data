@@ -12,7 +12,7 @@
 - 2 remaining nonmatching closed-date rows are for SUPREMEPWR on 2026-05-28 and 2026-06-26; both have zero volume and should be quarantined.
 - 0 weekend rows remain after correctly recognizing the 2025-02-01 Union Budget Saturday as a special full-day trading session.
 - Raw JSON was not modified.
-- A fresh rerun against the deduplicated 94-date calendar is in progress; do not treat its result as complete until artifact is inspected.
+- Verified rerun after calendar deduplication: [run 46882411121](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46882411121), success. It confirms 85 CLOSED dates and 9 SPECIAL_SESSION dates; the same counts above hold.
 
 ### F&O field coverage
 - Successful GitHub Actions run: [46882410734](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46882410734)
@@ -33,7 +33,7 @@
 - 1,675 special-session rows retained and tagged.
 - 0 delivery rows qualify as explicitly reported in the panel snapshot. Historical delivery must therefore remain out of the primary model until source provenance is added and verified.
 - This uses the current universe list, not historical point-in-time constituents; survivorship bias remains.
-- The workflow sparse-checkout newline bug was fixed in commit `45e2d9c1a34320bbafd25517243fbeb04a4c072c`. A fresh run is being executed after special-session handling changes.
+- The workflow sparse-checkout newline bug was fixed in commit `45e2d9c1a34320bbafd25517243fbeb04a4c072c`. A fresh run after special-session handling completed successfully: [run 46882646923](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46882646923).
 
 ## Methodology corrections now in repository
 
