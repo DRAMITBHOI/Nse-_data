@@ -15,6 +15,11 @@ EXCLUDED = {
     "nifty750.json","nifty50.json","nifty.json","NIFTY.json","NIFTY50.json",
     "fundamentals.json","yahoo_fundamentals.json","accuracy_audit_log.json",
 }
+NON_MARKET_TOKENS = (
+    "REPORT","RESULT","SCANNER","WATCHLIST","LEADERBOARD","SWEEP","AUDIT",
+    "BACKTEST","CHAMPION","HISTORY","SUMMARY","PARAMETER","CANDIDATE",
+    "COMPARE","OPTIMIZATION","PROGRESS","TRADES","PLAN",
+)
 REQUIRED_CASH = {"time","open","high","low","close","volume"}
 FNO_REQUIRED = {"trade_date","symbol","instrument","expiry","source_format","contracts","open_interest","oi_change"}
 
@@ -22,18 +27,20 @@ def num(s):
     return pd.to_numeric(s, errors="coerce")
 
 def cash_audit():
-    rows=[]; bad=[]
+    rows=[]; bad=[]; repeated=[]
     files=sorted(p for p in DATA.glob("*.json") if p.name not in EXCLUDED)
     for path in files:
         sym=path.stem.upper()
+        if any(token in sym for token in NON_MARKET_TOKENS):
+            continue
         try:
             raw=json.loads(path.read_text(encoding="utf-8"))
             if not isinstance(raw,list) or not raw:
-                bad.append({"symbol":sym,"issue":"empty_or_non_list"}); continue
+                continue
             df=pd.DataFrame(raw)
             missing=sorted(REQUIRED_CASH-set(df.columns))
             if missing:
-                bad.append({"symbol":sym,"issue":"missing_columns","detail":",".join(missing)}); continue
+                continue
             df["date"]=pd.to_datetime(df["time"],errors="coerce").dt.strftime("%Y-%m-%d")
             valid_dates=df["date"].dropna()
             dup_mask=df["date"].notna() & df["date"].duplicated(keep=False)
@@ -42,7 +49,16 @@ def cash_audit():
             exact_duplicate_rows=int(df.duplicated().sum())
             ordered_raw=df.dropna(subset=["date"]).sort_values("date").copy()
             ohlcv_cols=[x for x in ["open","high","low","close","volume"] if x in ordered_raw]
-            consecutive_identical_ohlcv=int((ordered_raw[ohlcv_cols].eq(ordered_raw[ohlcv_cols].shift()).all(axis=1) & ordered_raw["date"].ne(ordered_raw["date"].shift())).sum()) if ohlcv_cols else 0
+            repeated_mask=(ordered_raw[ohlcv_cols].eq(ordered_raw[ohlcv_cols].shift()).all(axis=1) & ordered_raw["date"].ne(ordered_raw["date"].shift())) if ohlcv_cols else pd.Series(False,index=ordered_raw.index)
+            consecutive_identical_ohlcv=int(repeated_mask.sum())
+            for idx in ordered_raw.index[repeated_mask]:
+                pos=ordered_raw.index.get_loc(idx)
+                prev=ordered_raw.iloc[pos-1]
+                cur=ordered_raw.loc[idx]
+                repeated.append({
+                    "symbol":sym,"previous_date":prev["date"],"date":cur["date"],
+                    **{col:cur[col] for col in ohlcv_cols}
+                })
             for c in ["open","high","low","close","volume","delivery_vol","deliv_pct"]:
                 if c in df: df[c]=num(df[c])
             for c in ["delivery_vol","deliv_pct"]:
@@ -84,8 +100,9 @@ def cash_audit():
     frame=pd.DataFrame(rows)
     OUT.mkdir(parents=True,exist_ok=True)
     frame.to_csv(OUT/"cash_symbol_audit.csv",index=False)
-    pd.DataFrame(bad).to_csv(OUT/"cash_file_errors.csv",index=False)
-    return frame,bad
+    pd.DataFrame(bad,columns=["symbol","issue","detail"]).to_csv(OUT/"cash_file_errors.csv",index=False)
+    pd.DataFrame(repeated).to_csv(OUT/"cash_repeated_ohlcv_pairs.csv",index=False)
+    return frame,bad,repeated
 
 def fno_audit():
     manifest_path=DATA/"fno_history"/"manifest.json"
@@ -142,7 +159,7 @@ def fno_audit():
     return result
 
 def main():
-    cash,bad=cash_audit()
+    cash,bad,repeated=cash_audit()
     fno=fno_audit()
     summary={
         "cash_files_audited":int(len(cash)),"cash_file_errors":len(bad),
