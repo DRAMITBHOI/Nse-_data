@@ -37,7 +37,7 @@ jobs:
               "data/nifty750.json",
               "data/nse_equity_holidays_2021_2026.csv",
           ] + [f"data/{s}.json" for s in sorted(set(symbols))]
-          Path("/tmp/research_sparse_paths.txt").write_text("\\n".join(paths) + "\\n")
+          Path("/tmp/research_sparse_paths.txt").write_text("\n".join(paths) + "\n")
           PY
           git sparse-checkout set --no-cone --stdin < /tmp/research_sparse_paths.txt
       - name: Set up Python
