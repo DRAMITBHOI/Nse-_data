@@ -125,14 +125,24 @@ def main():
                 reason = closed[d]
             prev_date, prev_row = last_eligible if last_eligible else (None, {})
             is_exact = bool(prev_date and exact_previous_copy(row, prev_row))
+            candidate_special_date = None
+            current_date = date.fromisoformat(d)
+            for offset in (1, 2):
+                candidate = (current_date - __import__("datetime").timedelta(days=offset)).isoformat()
+                if candidate in special:
+                    candidate_special_date = candidate
+                    break
             if is_exact:
                 category = "HOLIDAY_GHOST_EXACT_PREV_SESSION"
+            elif candidate_special_date:
+                category = "NONTRADING_DATE_ROW_AFTER_SPECIAL_SESSION"
             report = {
                 "symbol": symbol,
                 "date": d,
                 "classification": category,
                 "reason": reason,
                 "previous_eligible_session": prev_date,
+                "candidate_special_session_source_date": candidate_special_date,
                 "exact_previous_session_copy": is_exact,
             }
             for field in COMPARE_FIELDS:
@@ -145,7 +155,8 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     fields = [
         "symbol", "date", "classification", "reason",
-        "previous_eligible_session", "exact_previous_session_copy",
+        "previous_eligible_session", "candidate_special_session_source_date",
+        "exact_previous_session_copy",
     ]
     for field in COMPARE_FIELDS:
         fields.extend([field, "previous_" + field])
@@ -160,12 +171,13 @@ def main():
             "exact_previous_session_copies": c["HOLIDAY_GHOST_EXACT_PREV_SESSION"],
             "other_closed_date_rows": c["NONTRADING_DATE_ROW"],
             "weekend_rows": c["WEEKEND_ROW"],
+            "rows_after_special_session_candidate": c["NONTRADING_DATE_ROW_AFTER_SPECIAL_SESSION"],
         })
     write_csv(
         OUT / "cash_nontrading_date_summary.csv",
         summary_rows,
         ["date", "holiday_or_weekend_rows", "exact_previous_session_copies",
-         "other_closed_date_rows", "weekend_rows"],
+         "other_closed_date_rows", "weekend_rows", "rows_after_special_session_candidate"],
     )
 
     summary_path = OUT / "quality_audit_summary.json"
@@ -184,6 +196,9 @@ def main():
             c["NONTRADING_DATE_ROW"] for c in by_date.values()
         ),
         "cash_weekend_rows": sum(c["WEEKEND_ROW"] for c in by_date.values()),
+        "cash_rows_after_special_session_candidate": sum(
+            c["NONTRADING_DATE_ROW_AFTER_SPECIAL_SESSION"] for c in by_date.values()
+        ),
         "cash_special_session_rows": special_rows,
         "classification_note": (
             "Raw source JSON is unchanged. Exact copy compares OHLCV and available "
