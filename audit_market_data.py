@@ -27,7 +27,7 @@ def num(s):
     return pd.to_numeric(s, errors="coerce")
 
 def cash_audit():
-    rows=[]; bad=[]; repeated=[]
+    rows=[]; bad=[]; repeated=[]; delivery_mismatches=[]
     files=sorted(p for p in DATA.glob("*.json") if p.name not in EXCLUDED)
     for path in files:
         sym=path.stem.upper()
@@ -75,7 +75,18 @@ def cash_audit():
             deliv_negative=int((deliv_present & (df["delivery_vol"]<0)).sum())
             ratio=(df["delivery_vol"]/df["volume"].where(df["volume"]>0))*100
             pct_valid=df["deliv_pct"].notna() & ratio.notna()
-            pct_mismatch=int((pct_valid & ((ratio-df["deliv_pct"]).abs()>1.0)).sum())
+            mismatch_mask=pct_valid & ((ratio-df["deliv_pct"]).abs()>1.0)
+            pct_mismatch=int(mismatch_mask.sum())
+            if mismatch_mask.any():
+                for _, mismatch_row in df.loc[mismatch_mask].iterrows():
+                    delivery_mismatches.append({
+                        "symbol":sym,"date":mismatch_row["date"],
+                        "volume":mismatch_row["volume"],
+                        "delivery_vol":mismatch_row["delivery_vol"],
+                        "reported_deliv_pct":mismatch_row["deliv_pct"],
+                        "calculated_deliv_pct":round(float(ratio.loc[mismatch_row.name]),3),
+                        "difference_pp":round(float(abs(ratio.loc[mismatch_row.name]-mismatch_row["deliv_pct"])),3),
+                    })
             zero_delivery_pct=int((deliv_present & (df["delivery_vol"]==0)).sum())
             ordered=df.dropna(subset=["date"]).sort_values("date")
             close=ordered["close"]
@@ -102,7 +113,9 @@ def cash_audit():
     frame.to_csv(OUT/"cash_symbol_audit.csv",index=False)
     pd.DataFrame(bad,columns=["symbol","issue","detail"]).to_csv(OUT/"cash_file_errors.csv",index=False)
     pd.DataFrame(repeated).to_csv(OUT/"cash_repeated_ohlcv_pairs.csv",index=False)
-    return frame,bad,repeated
+    mismatch_frame=pd.DataFrame(delivery_mismatches)
+    mismatch_frame.to_csv(OUT/"cash_delivery_pct_mismatches.csv",index=False)
+    return frame,bad,repeated,mismatch_frame
 
 def fno_audit():
     manifest_path=DATA/"fno_history"/"manifest.json"
@@ -159,8 +172,17 @@ def fno_audit():
     return result
 
 def main():
-    cash,bad,repeated=cash_audit()
+    cash,bad,repeated,delivery_mismatches=cash_audit()
     fno=fno_audit()
+    repeated_by_date=pd.DataFrame(repeated)
+    repeated_counts=(
+        repeated_by_date.groupby("date").size().sort_values(ascending=False).head(20).to_dict()
+        if not repeated_by_date.empty else {}
+    )
+    mismatch_counts=(
+        delivery_mismatches.groupby("date").size().sort_values(ascending=False).to_dict()
+        if not delivery_mismatches.empty else {}
+    )
     summary={
         "cash_files_audited":int(len(cash)),"cash_file_errors":len(bad),
         "cash_raw_rows":int(cash["raw_rows"].sum()) if len(cash) else 0,
@@ -169,6 +191,8 @@ def main():
         "cash_consecutive_identical_ohlcv_rows":int(cash["consecutive_identical_ohlcv_rows"].sum()) if len(cash) else 0,
         "cash_invalid_ohlc_rows":int(cash["invalid_ohlc_rows"].sum()) if len(cash) else 0,
         "cash_delivery_pct_mismatch_rows_gt1pp":int(cash["delivery_pct_mismatch_gt1pp"].sum()) if len(cash) else 0,
+        "cash_delivery_pct_mismatch_dates":{str(k):int(v) for k,v in mismatch_counts.items()},
+        "cash_repeated_ohlcv_top_dates":{str(k):int(v) for k,v in repeated_counts.items()},
         "cash_delivery_gt_volume_rows":int(cash["delivery_gt_volume_rows"].sum()) if len(cash) else 0,
         "cash_delivery_provenance":"UNKNOWN_FROM_CURRENT_SCHEMA; do not assume every delivery value is an observed exchange value",
         "fno":fno,
