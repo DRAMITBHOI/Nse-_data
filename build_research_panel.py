@@ -216,7 +216,7 @@ def main():
             "raw_files_modified": False,
             "price_volume_baseline": "Valid OHLCV retained independently of delivery availability or mismatch",
             "delivery": "Eligible only when both explicit reported flags are true and delivery quantity/percentage reconcile within tolerance; absent provenance is unknown",
-            "special_sessions": "Retained with session_type; short Muhurat/special-live sessions are excluded from volume baselines and regular breakout signal generation",
+            "special_sessions": "Retained with session_type; short Muhurat sessions are excluded from volume baselines and regular breakout signal generation; full-day special live sessions remain eligible",
             "closed_dates": "Quarantined; rows following a special session are marked as candidate misdated special-session records, not automatically shifted",
             "null_policy": "Missing delivery remains null; never impute or convert to zero",
             "universe_bias": "Uses current NIFTY750 constituent list; survivorship bias remains",
