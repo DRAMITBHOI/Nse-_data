@@ -151,6 +151,35 @@ def load_nifty750_symbols():
     return symbols
 
 
+_SESSION_CALENDAR = None
+
+def research_session_type(date_text):
+    """Return REGULAR, FULL_DAY_SPECIAL, SHORT_SPECIAL, CLOSED or WEEKEND."""
+    global _SESSION_CALENDAR
+    if _SESSION_CALENDAR is None:
+        closed, special = {}, {}
+        calendar_path = os.path.join(DATA_DIR, "nse_equity_holidays_2021_2026.csv")
+        if os.path.exists(calendar_path):
+            import csv
+            with open(calendar_path, newline="", encoding="utf-8") as f:
+                for item in csv.DictReader(f):
+                    if item["session_type"] == "CLOSED":
+                        closed[item["date"]] = item["reason"]
+                    elif item["session_type"] == "SPECIAL_SESSION":
+                        special[item["date"]] = item["reason"]
+        _SESSION_CALENDAR = (closed, special)
+    closed, special = _SESSION_CALENDAR
+    if date_text in closed:
+        return "CLOSED"
+    if date_text in special:
+        reason = special[date_text].lower()
+        return "FULL_DAY_SPECIAL" if "union budget" in reason else "SHORT_SPECIAL"
+    try:
+        return "WEEKEND" if datetime.strptime(date_text, "%Y-%m-%d").weekday() >= 5 else "REGULAR"
+    except ValueError:
+        return "INVALID"
+
+
 def row_quality(row):
 
     return (
@@ -183,6 +212,7 @@ def clean_stock(
     by_date = {}
     malformed_delivery = 0
     invalid_ohlcv = 0
+    excluded_nonregular_sessions = 0
 
     for rec in raw:
 
@@ -194,6 +224,11 @@ def clean_stock(
         try:
             datetime.strptime(date, "%Y-%m-%d")
         except ValueError:
+            continue
+
+        session_type = research_session_type(date)
+        if session_type not in ("REGULAR", "FULL_DAY_SPECIAL"):
+            excluded_nonregular_sessions += 1
             continue
 
         vals = [
@@ -219,9 +254,21 @@ def clean_stock(
         delivery_vol = to_num(rec.get("delivery_vol"))
         delivery_pct = to_num(rec.get("deliv_pct"))
 
+        delivery_volume_reported = rec.get("delivery_vol_reported") is True
+        delivery_pct_reported = rec.get("deliv_pct_reported") is True
         delivery_observed = int(
-            np.isfinite(delivery_vol) and delivery_vol >= 0
+            delivery_volume_reported
+            and delivery_pct_reported
+            and np.isfinite(delivery_vol)
+            and delivery_vol >= 0
+            and np.isfinite(delivery_pct)
+            and 0 <= delivery_pct <= 100
+            and volume > 0
+            and 0 <= delivery_vol <= volume
+            and abs(delivery_vol / volume * 100.0 - delivery_pct) <= 2.0
         )
+        if not delivery_pct_reported:
+            delivery_pct = np.nan
 
         if (
             rec.get("delivery_vol") not in (None, "")
@@ -250,6 +297,7 @@ def clean_stock(
             ),
             "deliv_pct_raw": delivery_pct,
             "delivery_observed": delivery_observed,
+            "session_type": session_type,
         }
 
         if date not in by_date:
@@ -307,7 +355,9 @@ def clean_stock(
             "status": "EXCLUDED_TOO_FEW_ROWS",
             "rows": len(rows),
             "malformed_delivery_fields": malformed_delivery,
-            "invalid_ohlcv_rows": invalid_ohlcv
+            "invalid_ohlcv_rows": invalid_ohlcv,
+        "excluded_nonregular_sessions": excluded_nonregular_sessions,
+            "excluded_nonregular_sessions": excluded_nonregular_sessions
         })
 
         return None
