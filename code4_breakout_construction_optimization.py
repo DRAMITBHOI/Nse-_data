@@ -405,7 +405,7 @@ def main():
                         stop_c = round(entry_bc - 1.5 * float(prev_atr), 2)
                         if "B" in sc["methods"]:
                             add_result(result_rows, sc["id"], sc["family"], "B", symbol,
-                                       date, i, entry_bc, stop_b, highs, lows, closes, dates,
+                                       prev.date, i, entry_bc, stop_b, highs, lows, closes, dates,
                                        base_len, width_pct)
                         if "C" in sc["methods"]:
                             add_result(result_rows, sc["id"], sc["family"], "C", symbol,
