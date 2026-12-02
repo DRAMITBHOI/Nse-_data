@@ -1,0 +1,33 @@
+name: NSE calendar-aware cash audit
+
+on:
+  push:
+    paths:
+      - "audit_nontrading_dates.py"
+      - "data/nse_equity_holidays_2021_2026.csv"
+      - ".github/workflows/calendar_cash_audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  calendar-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run calendar-aware audit
+        run: python audit_nontrading_dates.py
+      - name: Upload audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-calendar-aware-cash-audit
+          path: |
+            data/quality_audit/cash_nontrading_date_rows.csv
+            data/quality_audit/cash_nontrading_date_summary.csv
+            data/quality_audit/quality_audit_summary.json
