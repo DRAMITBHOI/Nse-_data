@@ -748,5 +748,19 @@
     "volume": 14,
     "delivery_vol": 11,
     "deliv_pct": 78.6
+  },
+  {
+    "time": "2026-12-02",
+    "open": 9000.0,
+    "high": 9050.0,
+    "low": 9000.0,
+    "close": 9033.5,
+    "volume": 0,
+    "delivery_vol": 0,
+    "deliv_pct": 0.0,
+    "delivery_vol_reported": false,
+    "deliv_pct_reported": false,
+    "delivery_vol_source": "TOTAL_VOLUME_FALLBACK",
+    "deliv_pct_source": "CALCULATED_FROM_TOTAL_VOLUME_FALLBACK"
   }
 ]
