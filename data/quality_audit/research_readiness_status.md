@@ -60,3 +60,14 @@
 - Code 4 now tests every exact base duration from 7 through 25 sessions, rather than only broad duration bands. Commit: `efc11b73fad01317ae6555a92a7e2a706802e18d`.
 - The Code 1 workflow is triggered by changes to any of Code 1–4 or the session calendar. Latest full chained run: [46883167757](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46883167757) (queued/running at last check).
 - Older in-progress runs were started before the sparse-checkout optimisation; do not use their output unless their commit and completion are verified.
+
+
+## Independent B/C correction (2026-12-02)
+- The earlier Code 1/Code 3 B/C population was biased because it only emitted B/C after the entry-session breakout close. Those results are diagnostic only.
+- Code 1 now creates B/C candidates independently at the prior-session close. It uses the base including the cheat bar, applies the narrow-bar/upper-base condition, and places the exact cheat-bar-high + 0.05 trigger for the next session. The next-session close/volume/delivery/candle is not used to decide candidate existence.
+- Code 1 B/C generation now continues even when no A1 close-confirmed breakout exists.
+- Code 2/3 now treat decision-session close/volume/market features as known before next-session B/C entry. Code 2 split aligned to fixed 2025-08-06 boundary, matching Code 3/4.
+- Code 4 records B/C signal date as the prior close for chronological split assignment. Exact trigger-price fill assumption retained when the next-session range touches the trigger. Per user instruction, gap slippage / gap-adjusted entry prices are excluded at this stage.
+- Commits: Code 1 77ae8e18dea7aac909808fc6f405c0886e33fb6e, 479d74821d00f3745e1005022c9264a989661bbd; Code 2 1433ea095c3193da28a9cdb46ca8087951210c6f; Code 3 081ede492c62b305aacaaa1713b752347fc30c0d; Code 4 77847f0272b60e19d8767fd9f6e13824cd30b9b2.
+- Full pipeline run: https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46903365626. It was still running at the time of this update; inspect final job status and artifacts before trusting corrected results.
+- Previous run 46883167757 remains the pre-correction baseline and must not be used to claim B/C strategy performance.
