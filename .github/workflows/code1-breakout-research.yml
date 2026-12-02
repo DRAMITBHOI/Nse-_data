@@ -5,6 +5,9 @@ on:
   push:
     paths:
       - "code1_trade_classification_feature_extraction.py"
+      - "code2_breakout_feature_analysis.py"
+      - "code3_breakout_parameter_optimization.py"
+      - "code4_breakout_construction_optimization.py"
       - "data/nse_equity_holidays_2021_2026.csv"
       - ".github/workflows/code1-breakout-research.yml"
   workflow_dispatch:
