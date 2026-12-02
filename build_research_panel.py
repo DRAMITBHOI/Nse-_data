@@ -127,7 +127,7 @@ def main():
                     session_type = "MUHURAT_SHORT"
                     regular_signal = False
                     volume_eligible = False
-                elif "Union Budget" in session_reason:
+                elif ("Union Budget" in session_reason) or ("Special live trading session" in session_reason):
                     session_type = "SPECIAL_FULL_DAY"
                     regular_signal = True
                     volume_eligible = vol > 0
