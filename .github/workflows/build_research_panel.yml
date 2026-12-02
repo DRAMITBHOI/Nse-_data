@@ -17,16 +17,29 @@ jobs:
   build-panel:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out NIFTY750 panel inputs
+      - name: Check out universe manifest and panel builder
         uses: actions/checkout@v4
         with:
           filter: blob:none
           sparse-checkout: |
             build_research_panel.py
-            data/*.json
             data/nifty750.json
             data/nse_equity_holidays_2021_2026.csv
           sparse-checkout-cone-mode: false
+      - name: Expand sparse checkout to NIFTY750 symbols only
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          symbols = json.loads(Path("data/nifty750.json").read_text())
+          paths = [
+              "build_research_panel.py",
+              "data/nifty750.json",
+              "data/nse_equity_holidays_2021_2026.csv",
+          ] + [f"data/{s}.json" for s in sorted(set(symbols))]
+          Path("/tmp/research_sparse_paths.txt").write_text("\\n".join(paths) + "\\n")
+          PY
+          git sparse-checkout set --no-cone --stdin < /tmp/research_sparse_paths.txt
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
