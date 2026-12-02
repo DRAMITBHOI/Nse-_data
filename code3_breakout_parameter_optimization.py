@@ -60,8 +60,7 @@ PRE_ENTRY_FEATURES = [
     "is_historical_top750_liquidity_proxy",
 ]
 
-# Available to A1 because its entry is on the next session.
-# Excluded for B/C because they enter during the signal session.
+# Decision-close features available before next-session entry for all methods.
 A1_SIGNAL_FEATURES = [
     "volume_surge",
     "vdu_3d_min_ratio",
@@ -322,10 +321,7 @@ def main():
         if method_df.empty:
             continue
 
-        feature_list = PRE_ENTRY_FEATURES.copy()
-
-        if method == "A1":
-            feature_list += A1_SIGNAL_FEATURES
+        feature_list = PRE_ENTRY_FEATURES.copy() + A1_SIGNAL_FEATURES
 
         features = [
             f for f in feature_list if f in available
