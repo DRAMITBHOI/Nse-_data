@@ -71,6 +71,40 @@ def download_nse_session_data(session, target_date):
 
                 df.columns = df.columns.str.strip().str.upper()
 
+                # Never stamp a requested date onto a stale archive response.
+                # NSE legacy files use DATE1; UDiFF files use TradDt.
+                date_col = next((c for c in [
+                    "DATE1", "TRADDT", "TRADE_DATE", "TRDDT", "TIMESTAMP", "DATE"
+                ] if c in df.columns), None)
+                if not date_col:
+                    print(f"   ⚠️ Rejecting {url}: no recognizable trade-date column")
+                    continue
+
+                def parse_report_date(value):
+                    if pd.isna(value):
+                        return None
+                    value = str(value).strip()
+                    for fmt in (
+                        "%d-%b-%Y", "%d-%B-%Y", "%d-%m-%Y", "%Y-%m-%d",
+                        "%Y%m%d", "%d/%m/%Y", "%Y-%m-%d %H:%M:%S",
+                        "%d-%m-%Y %H:%M:%S"
+                    ):
+                        try:
+                            return datetime.datetime.strptime(value[:len(fmt)], fmt).date()
+                        except (ValueError, TypeError):
+                            pass
+                    parsed = pd.to_datetime(value, errors="coerce", dayfirst=True)
+                    return None if pd.isna(parsed) else parsed.date()
+
+                report_dates = {parse_report_date(v) for v in df[date_col].dropna().unique()}
+                report_dates.discard(None)
+                if report_dates != {target_date}:
+                    print(
+                        f"   ⚠️ Rejecting stale/mismatched archive {url}: "
+                        f"requested {target_date}, report dates={sorted(str(x) for x in report_dates)}"
+                    )
+                    continue
+
                 sym_col = next((c for c in ["SYMBOL", "TRADINGSYMBOL", "TCKRSYMB"] if c in df.columns), None)
                 srs_col = next((c for c in ["SERIES", "SRIS", "SCTYSRS"] if c in df.columns), None)
                 cls_col = next((c for c in ["CLOSE_PRICE", "CLOSE", "CLSPRIC"] if c in df.columns), None)
