@@ -2,6 +2,11 @@
 name: Code 1 - Breakout Trade Classification
 
 on:
+  push:
+    paths:
+      - "code1_trade_classification_feature_extraction.py"
+      - "data/nse_equity_holidays_2021_2026.csv"
+      - ".github/workflows/code1-breakout-research.yml"
   workflow_dispatch:
 
 permissions:
