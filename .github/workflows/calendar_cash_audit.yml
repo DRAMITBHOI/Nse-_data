@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "audit_nontrading_dates.py"
+      - "data/*.json"
       - "data/nse_equity_holidays_2021_2026.csv"
       - ".github/workflows/calendar_cash_audit.yml"
   workflow_dispatch:
@@ -15,12 +16,22 @@ jobs:
   calendar-audit:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out only cash research inputs
         uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            audit_nontrading_dates.py
+            data/*.json
+            data/nse_equity_holidays_2021_2026.csv
+            data/quality_audit/quality_audit_summary.json
+          sparse-checkout-cone-mode: false
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install audit dependency
+        run: python -m pip install pandas
       - name: Run calendar-aware audit
         run: python audit_nontrading_dates.py
       - name: Upload audit reports
