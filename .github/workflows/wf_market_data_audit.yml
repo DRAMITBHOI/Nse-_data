@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: nse-market-data-quality-audit
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   audit:
