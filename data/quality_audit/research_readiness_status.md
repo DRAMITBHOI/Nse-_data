@@ -1,0 +1,54 @@
+# NSE breakout research readiness — 2026-12-02
+
+## Verified workflow results
+
+### Calendar-aware cash audit
+- Successful GitHub Actions run: [46881753112](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46881753112)
+- Artifact: `nse-calendar-aware-cash-audit`
+- Scanned 3,704 cash symbol files.
+- 138,222 rows fell on NSE full-day closures/weekends in the audit snapshot.
+- 132,550 are exact copies of the prior eligible session across OHLCV and available delivery fields.
+- 5,670 are non-trading-date rows immediately after a special-session candidate (2021-11-05, 2024-01-22, 2024-05-20). They are quarantined, not automatically shifted to the preceding special session.
+- 2 remaining nonmatching closed-date rows are for SUPREMEPWR on 2026-05-28 and 2026-06-26; both have zero volume and should be quarantined.
+- 0 weekend rows remain after correctly recognizing the 2025-02-01 Union Budget Saturday as a special full-day trading session.
+- Raw JSON was not modified.
+- A fresh rerun against the deduplicated 94-date calendar is in progress; do not treat its result as complete until artifact is inspected.
+
+### F&O field coverage
+- Successful GitHub Actions run: [46882410734](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46882410734)
+- Artifact: `nse-fno-coverage-audit`
+- 1,520,719 rows across 72 partitions and 1,543 manifest dates; 1,458 downloaded, 85 no_archive.
+- FUTSTK and FUTIDX rows have contracts, open interest, OI change and turnover populated in the normalized archive (100% within those rows).
+- OPTSTK and OPTIDX rows have call OI and put OI populated; PCR is populated on 92.1% of LEGACY OPTSTK rows, 93.4% of UDIFF OPTSTK rows, 91.5% of LEGACY OPTIDX rows, and 85.7% of UDIFF OPTIDX rows.
+- Options do not have contracts/open_interest/oi_change/turnover populated in the normalized fields; do not use those as option metrics.
+- Nulls remain missing, not zero.
+- 84 of 85 no_archive dates are full-day NSE holidays/weekends. 2021-03-30 is the sole open-weekday F&O archive gap.
+- No duplicate daily symbol/instrument/expiry keys and no partition errors.
+
+### Price/volume research panel
+- Successful GitHub Actions run: [46881876890](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46881876890)
+- Artifact: `nse-price-volume-research-panel`
+- Universe file contains 501 symbols; 497 symbol files were written (4 missing).
+- 646,433 raw rows; 616,195 price-eligible; 613,528 volume-eligible; 30,238 quarantined non-trading rows.
+- 1,675 special-session rows retained and tagged.
+- 0 delivery rows qualify as explicitly reported in the panel snapshot. Historical delivery must therefore remain out of the primary model until source provenance is added and verified.
+- This uses the current universe list, not historical point-in-time constituents; survivorship bias remains.
+- The workflow sparse-checkout newline bug was fixed in commit `45e2d9c1a34320bbafd25517243fbeb04a4c072c`. A fresh run is being executed after special-session handling changes.
+
+## Methodology corrections now in repository
+
+- The holiday calendar includes the official 2025-02-01 Union Budget Saturday session and special full-day live sessions on 2024-01-20 and 2024-05-18.
+- Duplicate 2025-02-01 calendar row removed; current calendar has 94 unique dates (85 CLOSED, 9 SPECIAL_SESSION).
+- Code 1 now excludes closure/weekend rows and short Muhurat sessions, retains full-day special live sessions, and only treats delivery as observed when both explicit provenance flags are true and quantity/percentage reconcile within 2 percentage points.
+- Code 1 workflow now auto-runs after methodology/calendar changes. Current run: [46882662161](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46882662161).
+- Current panel rebuild: [46882646923](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46882646923).
+- Current calendar audit rerun: [46882411121](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46882411121).
+
+## Next sequence
+
+1. Verify the latest calendar audit and panel artifacts.
+2. Verify Code 1 syntax/run and inspect the trade dataset: outcome counts, ambiguity, entry fills, sample coverage, year split.
+3. Run Code 2 feature comparison and Code 3 IS-only threshold derivation on Code 1 output.
+4. Run Code 4 construction sweeps, after confirming its execution timing and calendar filtering through the shared Code 1 cleaner.
+5. Join verified FUTSTK OI/volume features as a separate incremental model; options OI/PCR only where symbol/date coverage supports it.
+6. Do not select final thresholds from the untouched OOS period. Report OOS once after IS selection.
