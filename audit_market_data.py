@@ -40,6 +40,9 @@ def cash_audit():
             duplicate_dates=int(df.loc[dup_mask,"date"].nunique())
             duplicate_rows=int(dup_mask.sum())
             exact_duplicate_rows=int(df.duplicated().sum())
+            ordered_raw=df.dropna(subset=["date"]).sort_values("date").copy()
+            ohlcv_cols=[x for x in ["open","high","low","close","volume"] if x in ordered_raw]
+            consecutive_identical_ohlcv=int((ordered_raw[ohlcv_cols].eq(ordered_raw[ohlcv_cols].shift()).all(axis=1) & ordered_raw["date"].ne(ordered_raw["date"].shift())).sum()) if ohlcv_cols else 0
             for c in ["open","high","low","close","volume","delivery_vol","deliv_pct"]:
                 if c in df: df[c]=num(df[c])
             for c in ["delivery_vol","deliv_pct"]:
@@ -67,7 +70,7 @@ def cash_audit():
                 "first_date":valid_dates.min() if len(valid_dates) else None,
                 "last_date":valid_dates.max() if len(valid_dates) else None,
                 "duplicate_dates":duplicate_dates,"duplicate_rows":duplicate_rows,
-                "exact_duplicate_rows":exact_duplicate_rows,"invalid_numeric_rows":invalid_numeric,
+                "exact_duplicate_rows":exact_duplicate_rows,"consecutive_identical_ohlcv_rows":consecutive_identical_ohlcv,"invalid_numeric_rows":invalid_numeric,
                 "invalid_ohlc_rows":bad_ohlc,"negative_volume_rows":negative_volume,
                 "delivery_nonnull_pct":round(100*deliv_present.mean(),2),
                 "delivery_positive_pct":round(100*deliv_positive.mean(),2),
@@ -146,6 +149,7 @@ def main():
         "cash_raw_rows":int(cash["raw_rows"].sum()) if len(cash) else 0,
         "cash_duplicate_dates_symbol_count":int((cash["duplicate_dates"]>0).sum()) if len(cash) else 0,
         "cash_duplicate_rows":int(cash["duplicate_rows"].sum()) if len(cash) else 0,
+        "cash_consecutive_identical_ohlcv_rows":int(cash["consecutive_identical_ohlcv_rows"].sum()) if len(cash) else 0,
         "cash_invalid_ohlc_rows":int(cash["invalid_ohlc_rows"].sum()) if len(cash) else 0,
         "cash_delivery_pct_mismatch_rows_gt1pp":int(cash["delivery_pct_mismatch_gt1pp"].sum()) if len(cash) else 0,
         "cash_delivery_gt_volume_rows":int(cash["delivery_gt_volume_rows"].sum()) if len(cash) else 0,
