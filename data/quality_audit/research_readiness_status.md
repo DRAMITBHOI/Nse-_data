@@ -52,3 +52,11 @@
 4. Run Code 4 construction sweeps, after confirming its execution timing and calendar filtering through the shared Code 1 cleaner.
 5. Join verified FUTSTK OI/volume features as a separate incremental model; options OI/PCR only where symbol/date coverage supports it.
 6. Do not select final thresholds from the untouched OOS period. Report OOS once after IS selection.
+
+
+## Latest derivation controls (12:38 UTC)
+- Code 1 workflow now uses sparse checkout of the cash JSON universe and required scripts to avoid pulling F&O partition archives during the cash-only baseline. Workflow commit: `89f803f7826bbfe3699afff58855318b59c98995`.
+- The derivation workflow chains Code 1 classification → Code 2 feature analysis → Code 3 IS-only parameter derivation → Code 4 construction sweeps. Workflow commit: `2cfe0553cd073a6997fa38010e8658552c375b3c`.
+- Code 4 now tests every exact base duration from 7 through 25 sessions, rather than only broad duration bands. Commit: `efc11b73fad01317ae6555a92a7e2a706802e18d`.
+- The Code 1 workflow is triggered by changes to any of Code 1–4 or the session calendar. Latest full chained run: [46883167757](https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46883167757) (queued/running at last check).
+- Older in-progress runs were started before the sparse-checkout optimisation; do not use their output unless their commit and completion are verified.
