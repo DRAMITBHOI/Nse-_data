@@ -1,0 +1,45 @@
+name: NSE F&O field coverage audit
+
+on:
+  push:
+    paths:
+      - "audit_fno_coverage.py"
+      - "data/fno_history/**"
+      - "data/nse_equity_holidays_2021_2026.csv"
+      - ".github/workflows/fno_coverage_audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fno-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out F&O research inputs
+        uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            audit_fno_coverage.py
+            data/fno_history/**
+            data/nse_equity_holidays_2021_2026.csv
+          sparse-checkout-cone-mode: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependency
+        run: python -m pip install pandas
+      - name: Run F&O coverage audit
+        run: python audit_fno_coverage.py
+      - name: Upload F&O coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: nse-fno-coverage-audit
+          path: |
+            data/quality_audit/fno_coverage_summary.json
+            data/quality_audit/fno_field_coverage_by_source_instrument.csv
+            data/quality_audit/fno_daily_coverage_by_instrument.csv
+            data/quality_audit/fno_symbol_coverage.csv
+            data/quality_audit/fno_no_archive_reconciliation.csv
