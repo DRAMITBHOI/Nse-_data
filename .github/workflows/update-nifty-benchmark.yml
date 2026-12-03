@@ -13,8 +13,14 @@ jobs:
   update-benchmark:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
+      - name: Check out benchmark updater only
         uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            update_nifty_benchmark.py
+            data/nifty.json
+          sparse-checkout-cone-mode: false
 
       - name: Set up Python
         uses: actions/setup-python@v5
