@@ -27,7 +27,7 @@ data/breakout_run_summary.txt
 
 Important methodology
 ---------------------
-- A1: next-session exact pivot entry; B/C: signal-session exact entry.
+- A1: next-session exact pivot entry; B/C: prior-close cheat-bar trigger for next-session entry.
 - No opening-gap fill adjustment. Entry must lie inside that day's low/high.
 - If stop OR target is touched on the entry day, classify AMBIGUOUS_ENTRY_DAY.
 - If stop and target are both touched in one later daily candle, classify AMBIGUOUS.
