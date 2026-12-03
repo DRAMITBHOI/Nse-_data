@@ -100,7 +100,7 @@ def main() -> None:
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     tmp = OUT.with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(rows, separators=(",", ":")) + "\\n", encoding="utf-8")
+    tmp.write_text(json.dumps(rows, separators=(",", ":")) + "\n", encoding="utf-8")
     tmp.replace(OUT)
     print(
         f"Saved {len(rows)} NIFTY 50 daily rows: {first} to {last} "
