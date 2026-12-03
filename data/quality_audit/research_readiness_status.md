@@ -71,3 +71,14 @@
 - Commits: Code 1 77ae8e18dea7aac909808fc6f405c0886e33fb6e, 479d74821d00f3745e1005022c9264a989661bbd; Code 2 1433ea095c3193da28a9cdb46ca8087951210c6f; Code 3 081ede492c62b305aacaaa1713b752347fc30c0d; Code 4 77847f0272b60e19d8767fd9f6e13824cd30b9b2.
 - Full pipeline run: https://github.com/DRAMITBHOI/Nse-_data/actions/runs/46903365626. It was still running at the time of this update; inspect final job status and artifacts before trusting corrected results.
 - Previous run 46883167757 remains the pre-correction baseline and must not be used to claim B/C strategy performance.
+
+
+## Corrected full-pipeline results (2026-12-03)
+- Latest run 46903671261 completed SUCCESS on commit 44e35a0efe436649a5becf6415a0dc723d7196e8. All Code 1–4 stages and artifact upload succeeded. Artifact 15629999373 was downloaded and inspected.
+- Corrected baseline OOS: A1 N=6,303, success 25.27%, mean -0.0806R, PF 0.8472; B N=11,653, success 37.00%, mean -0.0744R, PF 0.8818; C N=16,043, success 33.70%, mean -0.0889R, PF 0.8547. None is profitable OOS.
+- Code 4 exact-duration (7–25) and width/volume/candle sweeps produced no positive OOS mean R or PF >1. Best duration variants still negative: A1 21 sessions (-0.0386R/PF 0.9024), B 10 sessions (-0.0620R/PF 0.9008), C 10 sessions (-0.0870R/PF 0.8577).
+- Code 3 top IS-ranked filters did not transfer. A few among 728 candidate rules show marginal positive OOS results; these are exploratory multiple-comparison findings, not selected strategy rules. OOS has now been inspected and must not be reused for tuning.
+- Critical input gap: all Nifty benchmark/relative-strength fields are 100% null because neither data/nifty.json nor data/nifty50.json exists in the repository. Market breadth is populated but does not replace the missing Nifty benchmark.
+- Delivery provenance features are 100% null; retain them as unavailable, do not infer institutional accumulation.
+- B/C timing verified: all entries occur one session after the prior-close signal. Exact trigger price is assumed on touch, without gap adjustment; entry-day stop/target overlap remains ambiguous.
+- Next: add/validate Nifty benchmark series; integrate lagged FUTSTK OI/price/turnover features as a separate model with null-preserving coverage checks; use rolling walk-forward validation and point-in-time historical index membership. Do not reuse the consumed OOS for selection. No live scanner.
