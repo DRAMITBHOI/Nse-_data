@@ -9,6 +9,8 @@ on:
       - "code3_breakout_parameter_optimization.py"
       - "code4_breakout_construction_optimization.py"
       - "data/nse_equity_holidays_2021_2026.csv"
+      - "data/nifty.json"
+      - "update_nifty_benchmark.py"
       - ".github/workflows/code1-breakout-research.yml"
   workflow_dispatch:
 
@@ -32,6 +34,7 @@ jobs:
             code2_breakout_feature_analysis.py
             code3_breakout_parameter_optimization.py
             code4_breakout_construction_optimization.py
+            update_nifty_benchmark.py
             data/*.json
             data/nse_equity_holidays_2021_2026.csv
           sparse-checkout-cone-mode: false
@@ -44,7 +47,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install numpy pandas scipy
+          python -m pip install numpy pandas scipy requests
+
+      - name: Refresh official NIFTY 50 benchmark
+        run: python -u update_nifty_benchmark.py
 
       - name: Check input files
         run: |
