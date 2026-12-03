@@ -5322,5 +5322,19 @@
     "deliv_pct_reported": false,
     "delivery_vol_source": "TOTAL_VOLUME_FALLBACK",
     "deliv_pct_source": "CALCULATED_FROM_TOTAL_VOLUME_FALLBACK"
+  },
+  {
+    "time": "2026-12-03",
+    "open": 234.0,
+    "high": 234.0,
+    "low": 223.0,
+    "close": 225.43,
+    "volume": 3474122,
+    "delivery_vol": 604026,
+    "deliv_pct": 17.4,
+    "delivery_vol_reported": true,
+    "deliv_pct_reported": true,
+    "delivery_vol_source": "NSE_REPORTED",
+    "deliv_pct_source": "NSE_REPORTED"
   }
 ]
