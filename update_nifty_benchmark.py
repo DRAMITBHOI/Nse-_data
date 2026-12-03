@@ -21,7 +21,8 @@ OUT = Path("data/nifty.json")
 START = date(2021, 1, 1)
 ENDPOINT = "https://www.niftyindices.com/Backpage.aspx/getHistoricaldatatabletoString"
 HEADERS = {
-    "Content-Type": "application/json; charset=utf-8",
+    "Content-Type": "application/json; charset=UTF-8",
+    "X-Requested-With": "XMLHttpRequest",
     "Referer": "https://www.niftyindices.com/reports/historical-data",
     "Origin": "https://www.niftyindices.com",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/127.0 Safari/537.36",
@@ -46,6 +47,13 @@ def main() -> None:
     session.headers.update(HEADERS)
     rows_by_date = {}
 
+    # Warm a first-party session; automated cold requests may receive an HTML challenge.
+    try:
+        landing = session.get("https://www.niftyindices.com/reports/historical-data", timeout=(5, 20))
+        print(f"Landing page bootstrap: HTTP {landing.status_code}, content-type={landing.headers.get('Content-Type')}")
+    except requests.RequestException as exc:
+        print(f"Landing-page bootstrap unavailable; continuing: {exc}")
+
     for start, stop in chunks(START, end):
         inner = (
             "{'name':'NIFTY 50',"
@@ -54,10 +62,19 @@ def main() -> None:
             "'indexName':'NIFTY 50'}"
         )
         response = session.post(
-            ENDPOINT, json={"cinfo": inner}, timeout=90
+            ENDPOINT, json={"cinfo": inner}, timeout=(15, 90)
         )
         response.raise_for_status()
-        payload = response.json()
+        try:
+            payload = response.json()
+        except requests.exceptions.JSONDecodeError as exc:
+            preview = response.text[:500].replace("\\n", " ")
+            raise RuntimeError(
+                f"Nifty Indices returned non-JSON for {start} to {stop}; "
+                f"HTTP {response.status_code}, "
+                f"content-type={response.headers.get('Content-Type')}, "
+                f"body-prefix={preview!r}"
+            ) from exc
         raw = payload.get("d", "[]")
         if isinstance(raw, str):
             if raw.lower() == "false":
