@@ -82,3 +82,10 @@
 - Delivery provenance features are 100% null; retain them as unavailable, do not infer institutional accumulation.
 - B/C timing verified: all entries occur one session after the prior-close signal. Exact trigger price is assumed on touch, without gap adjustment; entry-day stop/target overlap remains ambiguous.
 - Next: add/validate Nifty benchmark series; integrate lagged FUTSTK OI/price/turnover features as a separate model with null-preserving coverage checks; use rolling walk-forward validation and point-in-time historical index membership. Do not reuse the consumed OOS for selection. No live scanner.
+
+
+## NIFTY 50 benchmark repair (2026-12-03)
+- Added official NSE Indices NIFTY 50 daily price-index history downloader, update_nifty_benchmark.py (commit 743e4cc8fc80490f5aa2837017b8eedccef82710). It chunks requests under 365 days, normalizes to Code 1 schema and validates coverage, OHLC and freshness before replacing data/nifty.json.
+- Added scheduled weekday refresh workflow (18:30 IST) with sparse checkout and commit to repository; workflow commits da90fef5dbf937ac5683c13c06526d6c75a83edd and c724b2d3dbb160bc2e9fccaca515a2f059a12621.
+- Main Code 1–4 research workflow now refreshes benchmark history before Code 1 (commit 5bdfb9b73f1b6d45030d30562649841b1c0efab5). Stale B/C timing docstring corrected (commit 478c650551f3a1511ee32e837f0e3f5d262dab35).
+- Run 47038311484 triggered automatically on the Code 1 commit; was in progress at time of checkpoint. Verify the benchmark step and Nifty field population in the resulting dataset. The Nifty Indices endpoint is undocumented and must pass workflow validation before being treated as reliable.
