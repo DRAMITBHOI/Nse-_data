@@ -58,5 +58,19 @@
     "volume": 1000,
     "delivery_vol": 1000,
     "deliv_pct": 100.0
+  },
+  {
+    "time": "2026-12-07",
+    "open": 152.75,
+    "high": 160.0,
+    "low": 152.75,
+    "close": 155.0,
+    "volume": 3500,
+    "delivery_vol": 3500,
+    "deliv_pct": 100.0,
+    "delivery_vol_reported": true,
+    "deliv_pct_reported": true,
+    "delivery_vol_source": "NSE_REPORTED",
+    "deliv_pct_source": "NSE_REPORTED"
   }
 ]
