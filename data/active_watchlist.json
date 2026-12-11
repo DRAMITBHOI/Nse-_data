@@ -1,18 +1,34 @@
 {
-  "ITIETF": {
-    "symbol": "ITIETF",
+  "LOTUSDEV": {
+    "symbol": "LOTUSDEV",
     "universe": "NON-N750",
     "setup": "LAUNCHPAD CHEAT",
-    "pivot_ceiling": 38.97,
-    "stop_loss": 38.07,
-    "max_allowed_open": 39.75,
-    "shelf_high": 39.41,
-    "shelf_spread_%": 9.65,
-    "last_close": 38.55,
-    "last_atr": 1.13,
-    "risk_%": 2.31,
-    "vdu_ratio": 0.406,
-    "qualify_date": "2026-12-10",
+    "pivot_ceiling": 237.5,
+    "stop_loss": 230.53,
+    "max_allowed_open": 242.25,
+    "shelf_high": 237.45,
+    "shelf_spread_%": 11.64,
+    "last_close": 235.33,
+    "last_atr": 9.05,
+    "risk_%": 2.93,
+    "vdu_ratio": 0.376,
+    "qualify_date": "2026-12-11",
+    "added_date": "2026-12-11"
+  },
+  "SHAILY": {
+    "symbol": "SHAILY",
+    "universe": "NON-N750",
+    "setup": "LAUNCHPAD CHEAT",
+    "pivot_ceiling": 3563.85,
+    "stop_loss": 3468.67,
+    "max_allowed_open": 3635.13,
+    "shelf_high": 3604.2,
+    "shelf_spread_%": 11.14,
+    "last_close": 3525.8,
+    "last_atr": 158.01,
+    "risk_%": 2.67,
+    "vdu_ratio": 0.281,
+    "qualify_date": "2026-12-11",
     "added_date": "2026-12-11"
   }
 }
