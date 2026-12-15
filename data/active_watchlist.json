@@ -1,18 +1,34 @@
 {
-  "GREAVESCOT": {
-    "symbol": "GREAVESCOT",
+  "HUBTOWN": {
+    "symbol": "HUBTOWN",
     "universe": "NON-N750",
     "setup": "LAUNCHPAD CHEAT",
-    "pivot_ceiling": 362.05,
-    "stop_loss": 346.26,
-    "max_allowed_open": 369.29,
-    "shelf_high": 366.2,
-    "shelf_spread_%": 14.96,
-    "last_close": 358.95,
-    "last_atr": 22.24,
-    "risk_%": 4.36,
-    "vdu_ratio": 0.267,
-    "qualify_date": "2026-12-14",
+    "pivot_ceiling": 243.75,
+    "stop_loss": 235.91,
+    "max_allowed_open": 248.62,
+    "shelf_high": 247.4,
+    "shelf_spread_%": 16.7,
+    "last_close": 240.39,
+    "last_atr": 16.02,
+    "risk_%": 3.22,
+    "vdu_ratio": 0.344,
+    "qualify_date": "2026-12-15",
+    "added_date": "2026-12-15"
+  },
+  "SANATHAN": {
+    "symbol": "SANATHAN",
+    "universe": "NON-N750",
+    "setup": "LAUNCHPAD CHEAT",
+    "pivot_ceiling": 627.05,
+    "stop_loss": 605.46,
+    "max_allowed_open": 639.59,
+    "shelf_high": 632.3,
+    "shelf_spread_%": 14.56,
+    "last_close": 619.2,
+    "last_atr": 28.76,
+    "risk_%": 3.44,
+    "vdu_ratio": 0.238,
+    "qualify_date": "2026-12-15",
     "added_date": "2026-12-15"
   }
 }
