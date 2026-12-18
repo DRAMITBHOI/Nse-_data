@@ -1,0 +1,71 @@
+name: Phase 1 Repo Cleanup
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Delete stray nested workflow files & find corrupt JSON
+        run: |
+          python3 - << 'EOF'
+          import json
+          import shutil
+          from pathlib import Path
+
+          # 1. Remove stray nested workflow folders
+          for bad_dir in [
+              Path(".github/.github"),
+              Path(".github/workflows/.github"),
+          ]:
+              if bad_dir.exists():
+                  shutil.rmtree(bad_dir)
+                  print(f"Deleted directory: {bad_dir}")
+
+          # 2. Remove typo .workflowsyml file(s) inside .github/
+          for bad_file in Path(".github").glob("*.workflowsyml"):
+              bad_file.unlink()
+              print(f"Deleted file: {bad_file}")
+
+          # 3. Identify the 1 corrupt/empty JSON in data/
+          corrupt = []
+          for p in sorted(Path("data").glob("*.json")):
+              try:
+                  with open(p, "r", encoding="utf-8") as f:
+                      obj = json.load(f)
+                  if not obj:
+                      corrupt.append((str(p), "empty"))
+              except Exception as e:
+                  corrupt.append((str(p), str(e)))
+
+          print("\n--- Corrupt / Empty JSONs in data/ ---")
+          for path_str, reason in corrupt:
+              print(f"  {path_str} -> {reason}")
+          if not corrupt:
+              print("  None found.")
+          EOF
+
+      - name: Commit cleanup changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing to commit."
+          else
+            git commit -m "Clean up stray nested .github workflow files [skip ci]"
+            git pull --rebase origin main
+            git push
+          fi
